@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.3.0 - 2026-12-17
+
 ### Changed
 
 - `signStep` now requests sponsored transfers on Base, Ethereum, Polygon,
