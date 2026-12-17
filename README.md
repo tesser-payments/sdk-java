@@ -10,7 +10,7 @@ Tesser API. Targets Java 17+.
 
 ```kotlin
 dependencies {
-    implementation("xyz.tesser:sdk-java:0.2.1")
+    implementation("xyz.tesser:sdk-java:0.3.0")
 }
 ```
 
@@ -20,7 +20,7 @@ dependencies {
 <dependency>
     <groupId>xyz.tesser</groupId>
     <artifactId>sdk-java</artifactId>
-    <version>0.2.1</version>
+    <version>0.3.0</version>
 </dependency>
 ```
 
@@ -180,9 +180,6 @@ try {
 ```
 
 ## Sponsored transfers
-
-This feature is available in the local build. The published version
-`0.2.1` in the installation examples still uses legacy signing.
 
 Pass the step's `unsigned_transaction`, wallet address and network to
 `LocalSigner.signStep` as usual. The network determines which format to use.
