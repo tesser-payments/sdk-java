@@ -71,7 +71,8 @@ not, and cannot:
   call is fetching the Ethereum wallet-creation request from the `apiBaseUrl`
   you configure, or, without one, from production and then sandbox; transport security and webhook verification are the caller's
   responsibility.
-- **validate transaction semantics.** It authorizes the `unsignedTransaction`
-  it is given with your API key, without changing it. Deciding that those
-  bytes are the transaction you meant to send is the caller's job; see the note in the webhooks example about never signing bytes
-  that arrived over an unauthenticated channel.
+- **decide whether a transfer matches your intent.** For sponsored sends,
+  the SDK checks the chain and transaction structure, then signs one call
+  with the decoded destination, data and value. It leaves nonce and gas
+  selection to Turnkey. On Solana it signs the original transaction.
+  Authenticate the step and verify the transfer details before signing.

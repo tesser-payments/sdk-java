@@ -17,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import java.util.function.Predicate;
 import xyz.tesser.sdk.java.LocalSigner;
 import xyz.tesser.sdk.java.SignedStepResult;
@@ -136,27 +137,34 @@ public final class Main {
 
             System.out.println(
                     "Waiting for step " + step.id() + " to reach `status=completed` ...");
-            listener.awaitEventWhere(
-                    Duration.ofMinutes(5),
-                    "step " + step.id() + " status=completed",
-                    envelope -> {
-                        JsonNode stepObject = envelope.path("data").path("object");
-                        return step.id().equals(stepObject.path("id").asText(null))
-                                && "completed".equals(stepObject.path("status").asText(null));
-                    });
-            // Same rule as for signing: the event says when to look, the API says
-            // what is true. Printing "complete" straight off the webhook would let
-            // a forged event report a success that never happened, and a single
-            // unchecked GET would do the same thing whenever the read lags the
-            // event, so this waits for the API to actually report `completed`.
-            printCompletedStep(
-                    awaitStep(
-                            config.tesserBaseUrl(),
-                            token,
-                            rebalanceId,
-                            step.id(),
-                            Main::isCompleted,
-                            "to report `status=completed`"));
+            try {
+                listener.awaitEventWhere(
+                        Duration.ofMinutes(5),
+                        "step " + step.id() + " status=completed",
+                        envelope -> {
+                            JsonNode stepObject = envelope.path("data").path("object");
+                            return step.id().equals(stepObject.path("id").asText(null))
+                                    && "completed".equals(stepObject.path("status").asText(null));
+                        });
+                // Same rule as for signing: the event says when to look, the API says
+                // what is true. Printing "complete" straight off the webhook would let
+                // a forged event report a success that never happened, and a single
+                // unchecked GET would do the same thing whenever the read lags the
+                // event, so this waits for the API to actually report `completed`.
+                printCompletedStep(
+                        awaitStep(
+                                config.tesserBaseUrl(),
+                                token,
+                                rebalanceId,
+                                step.id(),
+                                Main::isCompleted,
+                                "to report `status=completed`"));
+            } catch (TimeoutException timeout) {
+                System.out.printf(
+                        "Settlement unknown for step %s. Check GET /v1/treasury/rebalances/%s."
+                                + " Do not sign again or create a replacement while the outcome is unknown.%n",
+                        step.id(), rebalanceId);
+            }
         }
     }
 
@@ -323,13 +331,13 @@ public final class Main {
          * skip logging so the run output makes sense to someone reading along.
          */
         JsonNode awaitEventWhere(Duration timeout, String label, Predicate<JsonNode> predicate)
-                throws InterruptedException {
+                throws InterruptedException, TimeoutException {
             // Deadline computed once: a skipped event must not restart the clock.
             long deadlineNanos = System.nanoTime() + timeout.toNanos();
             while (true) {
                 long remaining = deadlineNanos - System.nanoTime();
                 if (remaining <= 0) {
-                    throw new IllegalStateException(
+                    throw new TimeoutException(
                             "Timed out after " + timeout + " waiting for webhook event: " + label);
                 }
                 JsonNode envelope = events.poll(remaining, TimeUnit.NANOSECONDS);
@@ -338,7 +346,7 @@ public final class Main {
                     // throwing, so this branch is what replaces withTimeout's
                     // TimeoutCancellationException. Without it the next line
                     // would NPE instead of reporting the real problem.
-                    throw new IllegalStateException(
+                    throw new TimeoutException(
                             "Timed out after " + timeout + " waiting for webhook event: " + label);
                 }
                 if (predicate.test(envelope)) {
@@ -421,9 +429,8 @@ public final class Main {
      * which rebalance and step to fetch.
      *
      * <p>Nothing that ends up inside the signature originates from the webhook body. Taking {@code
-     * unsigned_transaction} straight off the POST would mean this program signs whatever bytes an
-     * unauthenticated caller put there, with the enclave key, and then submits the result to the
-     * real API. The transaction is the one thing that must not come from an untrusted source.
+     * unsigned_transaction} directly from the POST would let an unauthenticated caller choose the
+     * call this program authorizes.
      */
     private static StepForSigning fetchStepForSigning(
             ExampleConfig config, String token, String rebalanceId, String stepId)
@@ -479,7 +486,7 @@ public final class Main {
                 return candidate;
             }
             if (System.nanoTime() - deadlineNanos >= 0) {
-                throw new IllegalStateException(
+                throw new TimeoutException(
                         "Timed out after "
                                 + STEP_READ_TIMEOUT
                                 + " waiting for step "

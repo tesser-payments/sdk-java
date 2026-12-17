@@ -9,7 +9,7 @@ instead of webhooks:
    `signature_requested` status with a populated `unsigned_transaction`.
 4. Sign the step locally with `LocalSigner.signStep`.
 5. POST the signature to `/v1/treasury/rebalances/{id}/steps/{stepId}/sign`.
-6. Poll until the step's `status` is `completed`.
+6. Poll for `completed` for up to five minutes by default.
 
 > **Status:** this example is **compile-verified only**. It builds and fails
 > with the expected message when environment variables are absent, but the full
@@ -70,8 +70,10 @@ Polling rebalance until the step's status is `completed` ...
 Rebalance complete. step.id=step_... status=completed completed_at=2026-...
 ```
 
-If you see `Rebalance complete.` with `status=completed`, the round-trip
-succeeded end-to-end.
+`Step submitted.` means Tesser accepted the signature. A sponsored send
+can still be waiting for broadcast. If the example times out before
+`completed`, check the original step with `GET /v1/treasury/rebalances/{id}`.
+Do not sign again or create another rebalance while the outcome is unknown.
 
 ## Notes on the port
 
@@ -93,14 +95,14 @@ Note that `join()` wraps failures in `CompletionException`; unwrap with
 
 | Symptom | Diagnosis | Fix |
 |---|---|---|
-| `WARNING: step ... is \`confirmed\` ... but did not reach \`completed\` within PT5M` | The signed transaction was broadcast and mined (see `transaction_hash`). Tesser marks a step `completed` only once its block is finalized on the chain, and on Base Sepolia finality trails the head by roughly 15-20 minutes -- longer than the default wait. Signing and submission worked. | Nothing to fix. Re-run with `COMPLETION_WAIT_MINUTES=30` to wait for finality, or `GET /v1/treasury/rebalances/{id}` later. If the step is still `confirmed` well after its block finalized, report the rebalance id to Tesser. |
+| `status=confirmed` at the end of the wait | The transaction was mined and is waiting for finality. | Check the same rebalance later. For future transfers, set `COMPLETION_WAIT_MINUTES` to change the default five-minute wait. |
 | `Missing required environment variable: ...` | `set -a && source ...` did not run, or the variable is uncommented | Re-source `.env.local`. Confirm the variable has a value. |
 | `OAuth token exchange failed: 401` | Bad `API_CLIENT_ID` / `API_CLIENT_SECRET` | Re-copy from the Tesser dashboard. |
 | `POST .../v1/treasury/rebalances failed: 422` | Bad rebalance request (missing fields, currency mismatch, unsupported network, etc.) | Inspect the API error message. Confirm `from`/`to` fields match Tesser's account/currency expectations. |
 | `Timed out after PT2M waiting for step to reach \`signature_requested\`` | Tesser hasn't transitioned the step yet (provider issue, balance issue, network outage) | Inspect the rebalance via the Tesser dashboard. Common causes: source account has no balance, network is paused, or step prep is stuck. |
 | `Step ... failed_at=...` thrown during polling | Tesser marked the step failed before signing or before finalization | The error includes `status_reasons` from the API; surface that to Tesser support. |
 | `Account ... has no crypto_wallet_address` | Source `FROM_ACCOUNT_ID` is not a wallet-backed account | Use a different account. The example only signs transactions for crypto wallets. |
-| `POST .../sign failed: 422 ... bad signature` | Stamp wire format does not match what the server expects | Capture the unsigned transaction bytes and the produced signature; file an issue with both. |
-| `POST .../sign failed: 409 ... step already signed / expired` | A previous run already submitted, or the rebalance timed out | Create a fresh rebalance and try again. |
-| `Timed out after PT5M waiting for step ... to reach \`completed\`` | Step is stuck post-submission (chain congestion, RPC outage, indexer lag) | Check the Tesser dashboard for the step's actual status. Increase the timeout in `Main.java::pollUntilStepCompleted` if needed. |
+| `POST .../sign failed: 422 ... bad signature` | Tesser rejected the signature. | Check that the signing key is registered for the wallet and that the wallet address and network match the step. For sponsored transfers, inspect the chain and call locally. Keep the signature private. |
+| `POST .../sign failed: 409` | A request is in progress or the step or wallet state conflicts with the signature. | For `idempotency-0001`, wait briefly and retry the identical request with the same `Idempotency-Key`. For other conflicts, check the error code and the original step. Do not make a new submission while the outcome is unknown. |
+| `Settlement unknown` | The wait expired before the step reached `completed`. | Check the original rebalance for a later update. |
 | `Could not resolve org.bouncycastle:...` | Network blocked Maven Central | Check VPN/proxy. Maven Central must be reachable for the SDK dependency. |

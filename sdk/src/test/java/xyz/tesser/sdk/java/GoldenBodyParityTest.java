@@ -93,22 +93,19 @@ class GoldenBodyParityTest {
     @TestFactory
     List<DynamicTest> signStepBodiesMatchTheKotlinSdkByteForByte() throws Exception {
         JsonNode steps = fixtures().get("steps");
-        List<String> networks =
-                List.of(
-                        "BASE",
-                        "BASE_SEPOLIA",
-                        "ETHEREUM",
-                        "ETHEREUM_SEPOLIA",
-                        "POLYGON",
-                        "POLYGON_AMOY",
-                        "SOLANA");
+        List<StepForSigning> cases = new ArrayList<>();
+        for (JsonNode fixture : SponsoredSigningFixtures.load().get("valid")) {
+            cases.add(SponsoredSigningFixtures.step(fixture));
+        }
+        cases.add(SponsoredSigningFixtures.SOLANA);
 
         List<DynamicTest> tests = new ArrayList<>();
-        for (String net : networks) {
-            String expected = steps.get(net).asText();
+        for (StepForSigning step : cases) {
+            String expected =
+                    steps.get(step.network()).asText().replace("<TS>", Long.toString(FIXED_TS));
             tests.add(
                     DynamicTest.dynamicTest(
-                            "signStep/" + net,
+                            "signStep/" + step.network(),
                             () -> {
                                 LocalSigner signer =
                                         new LocalSigner(
@@ -117,19 +114,11 @@ class GoldenBodyParityTest {
                                                 StubHttpClient.unused(),
                                                 stubStamp(),
                                                 () -> FIXED_TS);
-                                StepForSigning step =
-                                        new StepForSigning(
-                                                "step_abc",
-                                                "reb_123",
-                                                "0x02ed81893a850165a0bc",
-                                                "0xb909cbe4a348754b17b474df9f12ab8842020165",
-                                                net);
-                                String actual =
-                                        normalise(signer.signStep(step).get().metadata().body());
+                                String actual = signer.signStep(step).get().metadata().body();
                                 assertThat(actual).isEqualTo(expected);
                             }));
         }
-        assertThat(tests).hasSize(7);
+        assertThat(tests).hasSize(9);
         return tests;
     }
 }

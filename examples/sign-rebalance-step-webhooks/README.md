@@ -19,8 +19,8 @@ End-to-end harness that exercises the full Tesser rebalance flow:
 > a publicly reachable callback URL.
 >
 > Separately, webhook delivery from Tesser staging is currently **unreliable**.
-> If you don't see events arrive within the configured timeout, switch to the
-> polling variant in [`../sign-rebalance-step-polling`](../sign-rebalance-step-polling).
+> For a new transfer, you can use the [polling example](../sign-rebalance-step-polling).
+> Running it creates a new rebalance.
 > Webhook signature verification is also still intentionally skipped pending
 > the staging probe that captures the verification algorithm; do not run this
 > against production until that lands.
@@ -33,10 +33,9 @@ untrusted**. The example uses webhook events only as a *trigger*:
 
 - The `step.signature_requested` event must carry the `rebalance_id` returned by
   this run's `createRebalance`, so a forged or left-over event is skipped.
-- The bytes that get signed (`unsigned_transaction`) always come back from an
-  authenticated `GET`, never from the POST body. Signing the payload directly
-  would let an unauthenticated caller choose the transaction this program signs
-  with the enclave key and submits to the real API.
+- The example reads `unsigned_transaction` from an authenticated `GET`.
+  The SDK uses that input to build the sponsored call. Trusting the webhook
+  payload directly would let an unauthenticated caller choose the call to sign.
 - The final "complete" line is likewise re-read from the API rather than printed
   off the event, and the read is retried until the API itself reports
   `status=completed`; an unchecked single read would still print a stale
@@ -110,8 +109,10 @@ Waiting for step step_... to reach `status=completed` ...
 Rebalance complete. step.id=step_... status=completed completed_at=...
 ```
 
-If you see `Step submitted.` and a 2xx response body, the round-trip succeeded
-end-to-end.
+`Step submitted.` means Tesser accepted the signature. A sponsored send
+can still be waiting for broadcast. If the example times out before
+`completed`, check the original step with `GET /v1/treasury/rebalances/{id}`.
+Do not sign again or create another rebalance while the outcome is unknown.
 
 ## Notes on the port
 
@@ -121,7 +122,7 @@ in the following places:
 | Kotlin | Java |
 |---|---|
 | `Channel<JsonObject>(capacity = Channel.UNLIMITED)` | `LinkedBlockingQueue<JsonNode>` bounded to 256; the Kotlin channel is fed by a private listener, this one by the public internet |
-| `withTimeout(t) { events.receive() }` | `queue.poll(remaining, NANOSECONDS)` against a deadline computed once, with an explicit null-on-timeout branch; `poll` reports a timeout by returning null rather than throwing |
+| `withTimeoutOrNull(t) { events.receive() }` | `queue.poll(remaining, NANOSECONDS)` against a deadline computed once, with an explicit null-on-timeout branch; `poll` reports a timeout by returning null rather than throwing |
 | `kotlinx.serialization` `JsonObject` | Jackson `JsonNode` |
 | `runBlocking { signer.signStep(step) }` | `signer.signStep(step).join()` |
 
@@ -142,8 +143,8 @@ Note that `join()` wraps failures in `CompletionException`; unwrap with
 | Webhook arrives but is skipped | The event doesn't satisfy the predicate being awaited | The skip line prints the event `type` and `id`. The harness only acts on a `step.signature_requested` whose `rebalance_id` matches this run, then on a step event with `status=completed`. A `signature_requested` left over from an earlier run is skipped by design. |
 | `Missing required field \`unsigned_transaction\` in: ...` | The step DTO field names changed on the server side | File an issue with the captured `GET /v1/treasury/rebalances/{id}` response. The expected step fields are `id`, `rebalance_id` (older responses: `transfer_id`), `unsigned_transaction`. |
 | `Timed out after PT30S waiting for step ... to carry an \`unsigned_transaction\`` | The webhook beat the read-your-writes window by more than 30s, or the step never got a transaction | Re-run. If it repeats, use the polling example and capture the rebalance GET responses. |
-| `Timed out after PT30S waiting for step ... to report \`status=completed\`` | The `completed` event arrived but the authenticated GET never agreed within 30s | The step is probably fine; the example refuses to print success it cannot confirm. Check the rebalance in the dashboard, or re-read it with `GET /v1/treasury/rebalances/{id}`. |
-| `POST .../sign failed: 422 ... bad signature` | Stamp wire format does not match what the server expects | Capture the unsigned transaction bytes and the produced signature; file an issue with both. The current implementation stamps the unsigned transaction hex string verbatim using the X-Stamp envelope. |
-| `POST .../sign failed: 409 ... step already signed / expired` | Either a previous run already submitted, or the rebalance timed out | Create a fresh rebalance and try again. |
+| `Settlement unknown` | The completion event did not arrive in five minutes or the API did not confirm it within 30 seconds. | Check the original rebalance for a later update. |
+| `POST .../sign failed: 422 ... bad signature` | Tesser rejected the signature. | Check that the signing key is registered for the wallet and that the wallet address and network match the step. For sponsored transfers, inspect the chain and call locally. Keep the signature private. |
+| `POST .../sign failed: 409` | A request is in progress or the step or wallet state conflicts with the signature. | For `idempotency-0001`, wait briefly and retry the identical request with the same `Idempotency-Key`. For other conflicts, check the error code and the original step. Do not make a new submission while the outcome is unknown. |
 | `Address already in use` on startup | Something else holds `WEBHOOK_PORT` | Change `WEBHOOK_PORT`, or stop the other process. |
 | `Could not resolve org.bouncycastle:...` | Network blocked Maven Central | Check VPN/proxy. Maven Central must be reachable for the SDK dependency. |

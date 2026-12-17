@@ -93,10 +93,9 @@ LocalSigner signer = new LocalSigner(
   `STABLECOIN_ETHEREUM`, it first fetches the request to sign from the Tesser
   API and checks that it matches your parameters. The private key never leaves
   the JVM.
-- `LocalSigner.signStep(...)` authorizes the transaction with your API key,
-  without changing it. The transaction is the one the Tesser API delivers via
-  a `step.signature_requested` webhook event. The resulting signature is the
-  value submitted back to
+- `LocalSigner.signStep(...)` authorizes a [sponsored transfer](#sponsored-transfers)
+  or a Solana transaction using the step from `step.signature_requested`.
+  For a rebalance, submit the returned `signature` to
   `POST /v1/treasury/rebalances/{transferId}/steps/{stepId}/sign`.
 - Three wallet types: `STABLECOIN_ETHEREUM`, `STABLECOIN_SOLANA`, and
   `STABLECOIN_STELLAR`. Tesser currently supports managed wallets for
@@ -164,13 +163,13 @@ knowing, and all three are pinned by tests so they cannot regress:
 
 ### Unwrapping errors
 
-`CompletableFuture` wraps every failure, so you cannot catch a `TesserError`
-subtype directly at the call site.
+If signing fails, `get()` throws `ExecutionException` and `join()` throws
+`CompletionException`. Use `getCause()` to inspect the SDK error.
 
-> On failure, `get()` throws `ExecutionException` and `join()` throws
-> `CompletionException`; in both cases the `TesserError` is `getCause()`.
-> Completion callbacks (`whenComplete`, `exceptionally`) also receive the
-> `CompletionException` wrapper, not the `TesserError` itself.
+A callback such as `whenComplete` or `exceptionally` can receive the error
+directly or wrapped in `CompletionException`. For example, when `signStep`
+rejects an invalid sponsored transaction, a callback attached directly
+to the returned future receives `TesserError.SigningError`.
 
 ```java
 try {
@@ -180,16 +179,38 @@ try {
 }
 ```
 
-## Tempo transfers
+## Sponsored transfers
 
-1. Pass the Tempo transaction Tesser provides (`0x76...`), your wallet
-   address, and `TEMPO` or `TEMPO_MODERATO` in `StepForSigning` to
-   `LocalSigner.signStep(...)`.
-2. The SDK authorizes the transaction with your API key, without changing
-   it. Submit the returned `signature` to the Tesser signing endpoint.
-3. Tesser completes the transfer, broadcasts it, and pays the network fee.
+This feature is available in the local build. The published version
+`0.2.1` in the installation examples still uses legacy signing.
 
-Unknown networks fail with `TesserError.ConfigError` before anything is signed.
+Pass the step's `unsigned_transaction`, wallet address and network to
+`LocalSigner.signStep` as usual. The network determines which format to use.
+
+| Transaction | Networks |
+| --- | --- |
+| EIP-1559 (`0x02`) | `BASE`, `BASE_SEPOLIA`, `ETHEREUM`, `ETHEREUM_SEPOLIA`, `POLYGON`, `POLYGON_AMOY` |
+| Tempo (`0x76`) | `TEMPO`, `TEMPO_MODERATO` |
+
+The SDK checks the chain and signs a request to execute one call with the
+original destination, data and value. Your application submits the returned
+`signature` to Tesser. Tesser checks the call and forwards the request to
+Turnkey, which chooses the nonce and gas settings, broadcasts the transaction
+and pays the network fee.
+
+**Upgrade all signers that share a wallet on a network together.** Once
+Tesser records the first sponsored request for that wallet on that network,
+it permanently rejects new legacy signatures there. This takes effect
+before Turnkey responds.
+
+On `SOLANA`, the SDK still signs the original transaction. A sponsored transaction
+must have a destination and a valid access list. Tempo transactions must
+contain exactly one call and no validity window because the sponsored
+request cannot preserve a time limit.
+
+The returned future fails with `TesserError.ConfigError` for an unknown
+network or `TesserError.SigningError` for a chain mismatch or invalid
+transaction.
 
 ## Reporting a vulnerability
 
