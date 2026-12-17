@@ -1,195 +1,159 @@
 package xyz.tesser.sdk.java.internal.signing;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.LongSupplier;
+import java.util.concurrent.ExecutionException;
+import org.junit.jupiter.api.DynamicTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
-import xyz.tesser.sdk.java.SignStepOptions;
+import org.junit.jupiter.api.TestFactory;
+import xyz.tesser.sdk.java.LocalSigner;
 import xyz.tesser.sdk.java.SignedStepResult;
 import xyz.tesser.sdk.java.SigningConfig;
+import xyz.tesser.sdk.java.SponsoredSigningFixtures;
 import xyz.tesser.sdk.java.StepForSigning;
+import xyz.tesser.sdk.java.TestKeys;
 import xyz.tesser.sdk.java.error.TesserError;
 import xyz.tesser.sdk.java.internal.util.Json;
 
 class SignStepActivityTest {
+    private static final SigningConfig CFG = TestKeys.config("org_test_step");
+    private final LocalSigner signer = new LocalSigner(CFG, StubHttpClient.unused());
 
-    private static final SigningConfig CFG =
-            new SigningConfig("02".repeat(33), "01".repeat(32), "org_test_step");
-
-    private static final StepForSigning STEP =
-            new StepForSigning(
-                    "step_abc",
-                    "reb_123",
-                    "0x02ed81893a850165a0bc0085012a05f200825208949c4e7f2b1d8a4e6cb3f58a2d6e9b1c4f880de0b6b3a764000080c0",
-                    "0xb909cbe4a348754b17b474df9f12ab8842020165",
-                    "BASE_SEPOLIA");
-
-    private static final LongSupplier FIXED_CLOCK = () -> 1_700_000_000_000L;
-
-    private static Stamp stubStamp() {
-        Stamp stamp = mock(Stamp.class);
-        when(stamp.stamp(any(), any()))
-                .thenReturn(
-                        CompletableFuture.completedFuture(
-                                new StampResult("X-Stamp", "FAKE_STAMP_VALUE")));
-        return stamp;
+    @TestFactory
+    List<DynamicTest> signsOneSponsoredCallOnEachSupportedChain() throws IOException {
+        List<DynamicTest> tests = new ArrayList<>();
+        for (JsonNode fixture : SponsoredSigningFixtures.cases("valid")) {
+            StepForSigning step = SponsoredSigningFixtures.step(fixture);
+            String description = fixture.path("description").asText(step.network());
+            tests.add(
+                    DynamicTest.dynamicTest(
+                            description, () -> assertSponsoredCall(CFG, step, fixture)));
+        }
+        return tests;
     }
 
     @Test
-    void stampsATurnkeySignTransactionV2Body() throws Exception {
-        Stamp stamp = stubStamp();
-        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
-
-        SignStepActivity.sign(CFG, STEP, new SignStepOptions(), stamp, FIXED_CLOCK).get();
-
-        verify(stamp).stamp(any(), bodyCaptor.capture());
-        JsonNode stamped = Json.readTree(bodyCaptor.getValue());
-        assertThat(stamped.get("type").asText()).isEqualTo("ACTIVITY_TYPE_SIGN_TRANSACTION_V2");
-        assertThat(stamped.get("organizationId").asText()).isEqualTo(CFG.enclaveId());
-        JsonNode params = stamped.get("parameters");
-        assertThat(params.get("signWith").asText()).isEqualTo(STEP.signWith());
-        assertThat(params.get("unsignedTransaction").asText())
-                .isEqualTo(STEP.unsignedTransaction());
-        assertThat(params.get("type").asText()).isEqualTo("TRANSACTION_TYPE_ETHEREUM");
-    }
-
-    @Test
-    void returnsABase64CompositeContainingBodyAndStamp() throws Exception {
-        SignedStepResult result =
-                SignStepActivity.sign(CFG, STEP, new SignStepOptions(), stubStamp(), FIXED_CLOCK)
-                        .get();
-        String decoded =
-                new String(Base64.getDecoder().decode(result.signature()), StandardCharsets.UTF_8);
-        JsonNode composite = Json.readTree(decoded);
-        assertThat(composite.get("stamp").asText()).isEqualTo("FAKE_STAMP_VALUE");
-        JsonNode innerBody = Json.readTree(composite.get("body").asText());
-        assertThat(innerBody.get("type").asText()).isEqualTo("ACTIVITY_TYPE_SIGN_TRANSACTION_V2");
-    }
-
-    @Test
-    void echoesTheUnsignedTransactionOnTheResult() throws Exception {
-        SignedStepResult result =
-                SignStepActivity.sign(CFG, STEP, new SignStepOptions(), stubStamp(), FIXED_CLOCK)
-                        .get();
-        assertThat(result.unsignedTransaction()).isEqualTo(STEP.unsignedTransaction());
-    }
-
-    @Test
-    void metadataThreadsThroughStampValuesAndTheStampedBody() throws Exception {
-        SignedStepResult result =
-                SignStepActivity.sign(CFG, STEP, new SignStepOptions(), stubStamp(), FIXED_CLOCK)
-                        .get();
-        assertThat(result.metadata().stampHeaderName()).isEqualTo("X-Stamp");
-        assertThat(result.metadata().stampHeaderValue()).isEqualTo("FAKE_STAMP_VALUE");
-        assertThat(result.metadata().body())
-                .contains("ACTIVITY_TYPE_SIGN_TRANSACTION_V2")
-                .contains(STEP.unsignedTransaction());
-    }
-
-    @Test
-    void solanaNetworkMapsToTransactionTypeSolana() throws Exception {
-        StepForSigning solanaStep =
+    void sameTransactionUsesEachSignersKeyOrganizationAndWallet() throws Exception {
+        JsonNode fixture = SponsoredSigningFixtures.load().get("valid").get(0);
+        StepForSigning original = SponsoredSigningFixtures.step(fixture);
+        SigningConfig otherSigning =
+                new SigningConfig(
+                        "037cf27b188d034f7e8a52380304b51ac3c08969e277f21b35a60b48fc47669978",
+                        "0".repeat(63) + "2",
+                        "org_other");
+        StepForSigning otherStep =
                 new StepForSigning(
-                        STEP.id(),
-                        STEP.transferId(),
-                        STEP.unsignedTransaction(),
-                        "9wXn6solBase58Address",
-                        "SOLANA");
-        Stamp stamp = stubStamp();
-        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
+                        original.id(),
+                        original.transferId(),
+                        original.unsignedTransaction(),
+                        "0x1111111111111111111111111111111111111111",
+                        original.network());
+        assertSponsoredCall(CFG, original, fixture);
+        assertSponsoredCall(otherSigning, otherStep, fixture);
+    }
 
-        SignStepActivity.sign(CFG, solanaStep, new SignStepOptions(), stamp, FIXED_CLOCK).get();
+    private static void assertSponsoredCall(
+            SigningConfig config, StepForSigning step, JsonNode fixture) throws Exception {
+        LocalSigner signer = new LocalSigner(config, StubHttpClient.unused());
+        SignedStepResult result = signer.signStep(step).get();
+        ObjectNode parameters = Json.newObject();
+        parameters.put("from", step.signWith());
+        parameters.set("caip2", fixture.get("caip2"));
+        parameters.put("sponsor", true);
+        parameters.putArray("calls").add(fixture.get("call"));
+        assertThat(result.unsignedTransaction()).isEqualTo(step.unsignedTransaction());
+        assertSignedBody(result, "ACTIVITY_TYPE_ETH_SEND_TRANSACTION_V2", parameters, config);
+    }
 
-        verify(stamp).stamp(any(), bodyCaptor.capture());
-        JsonNode params = Json.readTree(bodyCaptor.getValue()).get("parameters");
-        assertThat(params.get("type").asText()).isEqualTo("TRANSACTION_TYPE_SOLANA");
+    @TestFactory
+    List<DynamicTest> decodingErrorsFailTheFutureWithoutThrowingSynchronously() throws IOException {
+        List<DynamicTest> tests = new ArrayList<>();
+        for (JsonNode fixture : SponsoredSigningFixtures.cases("invalid")) {
+            tests.add(
+                    DynamicTest.dynamicTest(
+                            fixture.get("description").asText(),
+                            () -> {
+                                StepForSigning step = SponsoredSigningFixtures.step(fixture);
+                                CompletableFuture<SignedStepResult> future = signer.signStep(step);
+                                assertThat(future).isCompletedExceptionally();
+                                assertThat(future)
+                                        .failsWithin(Duration.ZERO)
+                                        .withThrowableOfType(ExecutionException.class)
+                                        .withCauseInstanceOf(TesserError.SigningError.class);
+                            }));
+        }
+        return tests;
     }
 
     @Test
-    void ethereumSepoliaMapsToTransactionTypeEthereum() throws Exception {
-        StepForSigning sepolia =
+    void keepsTheFullUnsigned256BitValueAndNormalizesHex() throws Exception {
+        String transaction =
+                "0x02F83E018080808094112233445566778899AABBCCDDEEFF0011223344A0"
+                        + "FF".repeat(32)
+                        + "8180C0";
+        StepForSigning step =
                 new StepForSigning(
-                        STEP.id(),
-                        STEP.transferId(),
-                        STEP.unsignedTransaction(),
-                        STEP.signWith(),
-                        "ETHEREUM_SEPOLIA");
-        Stamp stamp = stubStamp();
-        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
-
-        SignStepActivity.sign(CFG, sepolia, new SignStepOptions(), stamp, FIXED_CLOCK).get();
-
-        verify(stamp).stamp(any(), bodyCaptor.capture());
-        JsonNode params = Json.readTree(bodyCaptor.getValue()).get("parameters");
-        assertThat(params.get("type").asText()).isEqualTo("TRANSACTION_TYPE_ETHEREUM");
-    }
-
-    @ParameterizedTest
-    @ValueSource(strings = {"TEMPO", "TEMPO_MODERATO"})
-    void tempoNetworksStampTheTempoTypeAndPreserveTheTransaction(String network) throws Exception {
-        StepForSigning tempoStep =
-                new StepForSigning(
-                        STEP.id(), STEP.transferId(), "0x76deadbeef", STEP.signWith(), network);
-        Stamp stamp = stubStamp();
-        ArgumentCaptor<String> bodyCaptor = ArgumentCaptor.forClass(String.class);
-
-        SignedStepResult result =
-                SignStepActivity.sign(CFG, tempoStep, new SignStepOptions(), stamp, FIXED_CLOCK)
-                        .get();
-
-        verify(stamp).stamp(any(), bodyCaptor.capture());
-        assertThat(result.metadata().body()).isEqualTo(bodyCaptor.getValue());
-        assertThat(result.unsignedTransaction()).isEqualTo(tempoStep.unsignedTransaction());
-        JsonNode stamped = Json.readTree(bodyCaptor.getValue());
-        assertThat(stamped.get("type").asText()).isEqualTo("ACTIVITY_TYPE_SIGN_TRANSACTION_V2");
-        JsonNode params = stamped.get("parameters");
-        assertThat(params.get("type").asText()).isEqualTo("TRANSACTION_TYPE_TEMPO");
-        assertThat(params.get("signWith").asText()).isEqualTo(tempoStep.signWith());
-        assertThat(params.get("unsignedTransaction").asText())
-                .isEqualTo(tempoStep.unsignedTransaction());
+                        "step_abc",
+                        "reb_123",
+                        transaction,
+                        "0x34826A8579512E428f57A0B1d5a803A09324c53c",
+                        "ETHEREUM");
+        SignedStepResult result = signer.signStep(step).get();
+        assertThat(result.unsignedTransaction()).isEqualTo(transaction);
+        JsonNode call = Json.readTree(result.metadata().body()).at("/parameters/calls/0");
+        assertThat(call.get("to").asText()).isEqualTo("0x112233445566778899aabbccddeeff0011223344");
+        assertThat(call.get("value").textValue())
+                .isEqualTo(
+                        "115792089237316195423570985008687907853269984665640564039457584007913129639935");
+        assertThat(call.get("data").asText()).isEqualTo("0x80");
     }
 
     @Test
-    void unknownNetworkFailsTheFutureBeforeAnyStamping() {
-        StepForSigning unknown =
-                new StepForSigning(
-                        STEP.id(),
-                        STEP.transferId(),
-                        STEP.unsignedTransaction(),
-                        STEP.signWith(),
-                        "MARS_TESTNET");
-        Stamp stamp = stubStamp();
-
-        CompletableFuture<SignedStepResult> future =
-                SignStepActivity.sign(CFG, unknown, new SignStepOptions(), stamp, FIXED_CLOCK);
-
-        assertThat(future).isCompletedExceptionally();
-        assertThat(future)
-                .failsWithin(java.time.Duration.ZERO)
-                .withThrowableOfType(java.util.concurrent.ExecutionException.class)
-                .withCauseInstanceOf(TesserError.ConfigError.class);
-        org.mockito.Mockito.verifyNoInteractions(stamp);
+    void signsTheOriginalSolanaTransaction() throws Exception {
+        StepForSigning step = SponsoredSigningFixtures.SOLANA;
+        SignedStepResult result = signer.signStep(step).get();
+        ObjectNode parameters = Json.newObject();
+        parameters.put("signWith", step.signWith());
+        parameters.put("unsignedTransaction", step.unsignedTransaction());
+        parameters.put("type", "TRANSACTION_TYPE_SOLANA");
+        assertThat(result.unsignedTransaction()).isEqualTo(step.unsignedTransaction());
+        assertSignedBody(result, "ACTIVITY_TYPE_SIGN_TRANSACTION_V2", parameters, CFG);
     }
 
-    @Test
-    void keyOrderMatchesTheKotlinSdkExactly() throws Exception {
-        SignedStepResult result =
-                SignStepActivity.sign(CFG, STEP, new SignStepOptions(), stubStamp(), FIXED_CLOCK)
-                        .get();
-        assertThat(result.metadata().body())
-                .startsWith(
-                        "{\"type\":\"ACTIVITY_TYPE_SIGN_TRANSACTION_V2\",\"timestampMs\":\"1700000000000\","
-                                + "\"organizationId\":\"org_test_step\",\"parameters\":{\"signWith\":\"");
+    private static void assertSignedBody(
+            SignedStepResult result, String type, ObjectNode parameters, SigningConfig config)
+            throws Exception {
+        var metadata = result.metadata();
+        JsonNode envelope =
+                Json.readTree(
+                        new String(
+                                Base64.getDecoder().decode(result.signature()),
+                                StandardCharsets.UTF_8));
+        ObjectNode expectedEnvelope = Json.newObject();
+        expectedEnvelope.put("body", metadata.body());
+        expectedEnvelope.put("stamp", metadata.stampHeaderValue());
+        assertThat(envelope).isEqualTo(expectedEnvelope);
+        assertThat(metadata.stampHeaderName()).isEqualTo("X-Stamp");
+        ApiKeyStampTest.assertValidStamp(
+                metadata.body(), metadata.stampHeaderValue(), config.publicKey());
+
+        JsonNode body = Json.readTree(metadata.body());
+        String timestamp = body.get("timestampMs").asText();
+        assertThat(timestamp).matches("[1-9][0-9]{12}");
+        ObjectNode expected = Json.newObject();
+        expected.put("type", type);
+        expected.put("timestampMs", timestamp);
+        expected.put("organizationId", config.enclaveId());
+        expected.set("parameters", parameters);
+        assertThat(body).isEqualTo(expected);
     }
 }

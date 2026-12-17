@@ -98,11 +98,16 @@ class ApiKeyStampTest {
         String body = "{\"hello\":\"world\"}";
         StampResult result = new ApiKeyStamp().stamp(TEST_CFG, body).get();
 
+        assertValidStamp(body, result.stampHeaderValue(), TEST_CFG.publicKey());
+    }
+
+    static void assertValidStamp(String body, String stampHeaderValue, String expectedPublicKey)
+            throws Exception {
         String decoded =
-                new String(
-                        Base64.getUrlDecoder().decode(result.stampHeaderValue()),
-                        StandardCharsets.UTF_8);
+                new String(Base64.getUrlDecoder().decode(stampHeaderValue), StandardCharsets.UTF_8);
         JsonNode obj = Json.readTree(decoded);
+        assertThat(obj.get("publicKey").asText()).isEqualTo(expectedPublicKey);
+        assertThat(obj.get("scheme").asText()).isEqualTo("SIGNATURE_SCHEME_TK_API_P256");
         byte[] sigBytes = hexToBytes(obj.get("signature").asText());
         byte[] pubBytes = hexToBytes(obj.get("publicKey").asText());
 

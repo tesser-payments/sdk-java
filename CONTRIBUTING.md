@@ -53,7 +53,7 @@ You should see `BUILD SUCCESSFUL` with all tests passing.
 ```
 
 Use the `:sdk`-scoped form. A bare `./gradlew build` also builds `:fixtures`,
-which resolves `xyz.tesser:sdk:0.0.4` from your local Maven repository, so on a
+which resolves `xyz.tesser:sdk:0.2.1-sponsored-SNAPSHOT` from your local Maven repository, so on a
 fresh clone it fails with an unresolved-dependency error that has nothing to do
 with your change. Publish the Kotlin SDK locally first if you genuinely want a
 full root build.
@@ -109,28 +109,23 @@ reason to build, and its output is committed.
 ## Regenerating parity fixtures
 
 `GoldenBodyParityTest` and `JsonEscapingParityTest` compare against golden output
-generated from the Kotlin SDK. Regenerate after any change to the Kotlin SDK's
-payload shape:
+generated from the [Kotlin SDK at `bda9218c`](https://github.com/tesser-payments/sdk-kotlin/commit/bda9218c14f78ece4aa839ba47e8cd24c12c4359).
+Build that revision locally as `xyz.tesser:sdk:0.2.1-sponsored-SNAPSHOT`
+(Apache-2.0) to reproduce the sponsored signing bodies. Only the fixture
+generator uses this dependency.
 
 ```sh
-cd ~/code/sdk-kotlin && ./gradlew publishToMavenLocal
+cd ~/code/sdk-kotlin && ./gradlew :sdk:publishToMavenLocal -Pversion=0.2.1-sponsored-SNAPSHOT
 cd ~/code/sdk-java   && ./gradlew :fixtures:run
 ```
 
+The generator reads the valid steps in `sdk/src/test/resources/fixtures/sponsored-signing.json`,
+copied from the TypeScript SDK. It also signs a Solana step and creates
+the Solana and Stellar wallet bodies locally. Ethereum wallet creation
+requires a request to Tesser and has separate tests with a saved response.
+
 Commit the regenerated files under `sdk/src/test/resources/fixtures/`. CI does
-not run `:fixtures`; it has no reason to build the Kotlin SDK.
-
-The fixtures are pinned to the Kotlin SDK at `df0986e` (tag `v0.0.4`). If
-`~/code/sdk-kotlin` HEAD moves off that tag, the generator silently starts
-emitting golden output from the newer working tree, and the parity tests then
-validate against a moving target. Confirm the pin before regenerating:
-
-```sh
-cd ~/code/sdk-kotlin && git rev-parse --short HEAD   # expect df0986e
-```
-
-Either check out `v0.0.4` for fixture generation, or deliberately re-pin and
-regenerate every fixture in one commit. Do not mix.
+not run `:fixtures`.
 
 ---
 

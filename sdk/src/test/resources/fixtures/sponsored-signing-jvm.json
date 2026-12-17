@@ -1,0 +1,256 @@
+{
+  "valid": [
+    {
+      "description": "BASE_SEPOLIA USDC transfer from the Tesser serializer",
+      "network": "BASE_SEPOLIA",
+      "unsignedTransaction": "0x02f87183014a3480843b9aca008504a817c8008303d09094036cbd53842c5426634e7929541ec2318f3dcf7e80b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002710c0",
+      "caip2": "eip155:84532",
+      "call": {
+        "to": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002710"
+      }
+    },
+    {
+      "description": "BASE USDC transfer from the Tesser serializer",
+      "network": "BASE",
+      "unsignedTransaction": "0x02f87082210501843b9aca008504a817c8008303d09094833589fcd6edb6e08f4c7c32d4f71b54bda0291380b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002711c0",
+      "caip2": "eip155:8453",
+      "call": {
+        "to": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002711"
+      }
+    },
+    {
+      "description": "ETHEREUM USDC transfer from the Tesser serializer",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f86e017f843b9aca008504a817c8008303d09094a0b86991c6218b36c1d19d4a2e9eb0ce3606eb4880b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002712c0",
+      "caip2": "eip155:1",
+      "call": {
+        "to": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002712"
+      }
+    },
+    {
+      "description": "ETHEREUM_SEPOLIA USDC transfer from the Tesser serializer",
+      "network": "ETHEREUM_SEPOLIA",
+      "unsignedTransaction": "0x02f87283aa36a78180843b9aca008504a817c8008303d090941c7d4b196cb0c7b01d743fbc6116a902379c723880b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002713c0",
+      "caip2": "eip155:11155111",
+      "call": {
+        "to": "0x1c7d4b196cb0c7b01d743fbc6116a902379c7238",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002713"
+      }
+    },
+    {
+      "description": "POLYGON USDC transfer from the Tesser serializer",
+      "network": "POLYGON",
+      "unsignedTransaction": "0x02f870818981ff843b9aca008504a817c8008303d090943c499c542cef5e3811e1192ce70d8cc03d5c335980b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002714c0",
+      "caip2": "eip155:137",
+      "call": {
+        "to": "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002714"
+      }
+    },
+    {
+      "description": "POLYGON_AMOY USDC transfer from the Tesser serializer",
+      "network": "POLYGON_AMOY",
+      "unsignedTransaction": "0x02f87383013882820100843b9aca008504a817c8008303d0909441e94eb019c0762f9bfcf9fb1e58725bfb0e758280b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002715c0",
+      "caip2": "eip155:80002",
+      "call": {
+        "to": "0x41e94eb019c0762f9bfcf9fb1e58725bfb0e7582",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002715"
+      }
+    },
+    {
+      "description": "TEMPO_MODERATO USDC transfer from the Tesser serializer",
+      "network": "TEMPO_MODERATO",
+      "unsignedTransaction": "0x76f87c82a5bf843b9aca008504a817c800830f4240f85ef85c9420c000000000000000000000000000000000000180b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002716c08082ffff80808000c0",
+      "caip2": "eip155:42431",
+      "call": {
+        "to": "0x20c0000000000000000000000000000000000001",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002716"
+      }
+    },
+    {
+      "description": "TEMPO USDC transfer from the Tesser serializer",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f87d821079843b9aca008504a817c800830f4240f85ef85c9420c000000000000000000000b9537d11c60e8b5080b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002717c0808301000080808000c0",
+      "caip2": "eip155:4217",
+      "call": {
+        "to": "0x20c000000000000000000000b9537d11c60e8b50",
+        "data": "0xa9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002717"
+      }
+    },
+    {
+      "description": "EIP-1559 with 1 byte of zero calldata",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02dd018080808094112233445566778899aabbccddeeff00112233447f00c0",
+      "caip2": "eip155:1",
+      "call": {
+        "to": "0x112233445566778899aabbccddeeff0011223344",
+        "data": "0x00",
+        "value": "127"
+      }
+    },
+    {
+      "description": "EIP-1559 with 55 bytes of zero calldata",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f855018080808094112233445566778899aabbccddeeff00112233448180b700000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c0",
+      "caip2": "eip155:1",
+      "call": {
+        "to": "0x112233445566778899aabbccddeeff0011223344",
+        "data": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "value": "128"
+      }
+    },
+    {
+      "description": "EIP-1559 with 56 bytes of zero calldata",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f857018080808094112233445566778899aabbccddeeff001122334481ffb8380000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c0",
+      "caip2": "eip155:1",
+      "call": {
+        "to": "0x112233445566778899aabbccddeeff0011223344",
+        "data": "0x0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "value": "255"
+      }
+    },
+    {
+      "description": "EIP-1559 with 256 bytes of zero calldata",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f90121018080808094112233445566778899aabbccddeeff0011223344820100b9010000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000c0",
+      "caip2": "eip155:1",
+      "call": {
+        "to": "0x112233445566778899aabbccddeeff0011223344",
+        "data": "0x00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+        "value": "256"
+      }
+    },
+    {
+      "description": "Tempo with an empty fee payer and multiple access list entries",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f89a821079808080d8d794112233445566778899aabbccddeeff0011223344017ff872d69434826a8579512e428f57a0b1d5a803a09324c53cc0f85994112233445566778899aabbccddeeff0011223344f842a0dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddda0dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd808080808080c0",
+      "caip2": "eip155:4217",
+      "call": {
+        "to": "0x112233445566778899aabbccddeeff0011223344",
+        "data": "0x7f",
+        "value": "1"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "EIP-1559 fields with only the type byte changed to Tempo",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x76dd018080808094112233445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "Tempo fields with only the type byte changed to EIP-1559",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x02e7821079808080d8d794112233445566778899aabbccddeeff00112233448080c0808080808000c0"
+    },
+    {
+      "description": "Tempo format with the correct Ethereum chain ID",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x76e501808080d8d794112233445566778899aabbccddeeff00112233448080c0808080808000c0"
+    },
+    {
+      "description": "EIP-1559 format with the correct Tempo chain ID",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x02df8210798080808094112233445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "transaction type without an RLP payload",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02"
+    },
+    {
+      "description": "non-hex digit after the transaction type",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02dd01808080809411zz33445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "non-ASCII digit in an otherwise valid transaction",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02dd01808080809411\uff12233445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "single byte encoded as a longer RLP string",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02de81018080808094112233445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "leading zero in a long RLP length",
+      "network": "BASE_SEPOLIA",
+      "unsignedTransaction": "0x02f9007183014a3480843b9aca008504a817c8008303d09094036cbd53842c5426634e7929541ec2318f3dcf7e80b844a9059cbb000000000000000000000000112233445566778899aabbccddeeff00112233440000000000000000000000000000000000000000000000000000000000002710c0"
+    },
+    {
+      "description": "RLP payload length exceeds the remaining input",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f838"
+    },
+    {
+      "description": "four-byte length exceeds signed integer range",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02fbffffffff"
+    },
+    {
+      "description": "chain ID would match only after narrowing to 64 bits",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02e6890100000000000000018080808094112233445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "chain ID encoded with a leading zero",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02df8200018080808094112233445566778899aabbccddeeff00112233448080c0"
+    },
+    {
+      "description": "value exceeds 256 bits",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f83e018080808094112233445566778899aabbccddeeff0011223344a101000000000000000000000000000000000000000000000000000000000000000080c0"
+    },
+    {
+      "description": "destination longer than 20 bytes",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02de018080808095112233445566778899aabbccddeeff0011223344008080c0"
+    },
+    {
+      "description": "wrong address length in second access list entry",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f7018080808094112233445566778899aabbccddeeff00112233448080dad694112233445566778899aabbccddeeff0011223344c0c212c0"
+    },
+    {
+      "description": "second storage key shorter than 32 bytes",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f858018080808094112233445566778899aabbccddeeff00112233448080f83af83894112233445566778899aabbccddeeff0011223344e2a0dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd01"
+    },
+    {
+      "description": "access list storage keys encoded as bytes",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02f4018080808094112233445566778899aabbccddeeff00112233448080d7d694112233445566778899aabbccddeeff001122334480"
+    },
+    {
+      "description": "Tempo fee payer encoded as a nonzero byte",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76e7821079808080d8d794112233445566778899aabbccddeeff00112233448080c0808080808001c0"
+    },
+    {
+      "description": "Tempo authorizations encoded as an empty string",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76e7821079808080d8d794112233445566778899aabbccddeeff00112233448080c080808080800080"
+    },
+    {
+      "description": "extra field in the single Tempo call",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76e8821079808080d9d894112233445566778899aabbccddeeff0011223344808080c0808080808000c0"
+    },
+    {
+      "description": "Tempo call with a non-canonical zero value",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76e7821079808080d8d794112233445566778899aabbccddeeff00112233440080c0808080808000c0"
+    },
+    {
+      "description": "Tempo fee payer signature encoded as a list",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76ea821079808080d8d794112233445566778899aabbccddeeff00112233448080c08080808080c3010203c0"
+    }
+  ]
+}

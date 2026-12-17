@@ -25,9 +25,9 @@ class LocalSignerStepTest {
             new StepForSigning(
                     "step_abc",
                     "reb_123",
-                    "0x02ed81893a850165a0bc",
+                    "0x02ea82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234c0",
                     "0xb909cbe4a348754b17b474df9f12ab8842020165",
-                    "BASE_SEPOLIA");
+                    "BASE");
 
     private static Stamp stubStamp() {
         Stamp stamp = mock(Stamp.class);
@@ -49,7 +49,7 @@ class LocalSignerStepTest {
     }
 
     @Test
-    void signStepBodyReferencesUnsignedTransactionAndSignWith() throws Exception {
+    void signStepAuthorizesASponsoredCallFromTheStepAddress() throws Exception {
         SignedStepResult result =
                 new LocalSigner(CFG, API_BASE_URL, StubHttpClient.unused(), stubStamp())
                         .signStep(STEP)
@@ -58,8 +58,8 @@ class LocalSignerStepTest {
                 new String(Base64.getDecoder().decode(result.signature()), StandardCharsets.UTF_8);
         JsonNode body = Json.readTree(composite);
         assertThat(body.get("body").asText())
-                .contains("ACTIVITY_TYPE_SIGN_TRANSACTION_V2")
-                .contains(STEP.unsignedTransaction())
+                .contains("ACTIVITY_TYPE_ETH_SEND_TRANSACTION_V2")
+                .contains("eip155:8453")
                 .contains(STEP.signWith());
     }
 

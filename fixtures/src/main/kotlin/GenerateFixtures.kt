@@ -1,5 +1,9 @@
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonObject
 import xyz.tesser.sdk.CreateWalletParams
@@ -75,26 +79,29 @@ private fun generateBodies() = runBlocking {
     val signer = LocalSigner(cfg)
 
     val walletCases = listOf(
-        "eth-plain" to CreateWalletParams("wallet", WalletType.STABLECOIN_ETHEREUM),
         "sol-plain" to CreateWalletParams("wallet", WalletType.STABLECOIN_SOLANA),
         "xlm-plain" to CreateWalletParams("wallet", WalletType.STABLECOIN_STELLAR),
-        "eth-quotes" to CreateWalletParams("""a "quoted" name""", WalletType.STABLECOIN_ETHEREUM),
-        "eth-emoji" to CreateWalletParams("wallet 💸", WalletType.STABLECOIN_ETHEREUM),
-        "eth-newline" to CreateWalletParams("line1\nline2", WalletType.STABLECOIN_ETHEREUM),
-        "eth-empty" to CreateWalletParams("", WalletType.STABLECOIN_ETHEREUM),
     )
 
+    val fixtures = File("../sdk/src/test/resources/fixtures/sponsored-signing.json")
+    val valid = Json.parseToJsonElement(fixtures.readText()).jsonObject.getValue("valid").jsonArray
     val stepCases =
-        listOf("BASE", "BASE_SEPOLIA", "ETHEREUM", "ETHEREUM_SEPOLIA", "POLYGON", "POLYGON_AMOY", "SOLANA")
-            .map { net ->
-                net to StepForSigning(
-                    id = "step_abc",
-                    transferId = "reb_123",
-                    unsignedTransaction = "0x02ed81893a850165a0bc",
-                    signWith = "0xb909cbe4a348754b17b474df9f12ab8842020165",
-                    network = net,
-                )
-            }
+        valid.map { element ->
+            val fixture = element.jsonObject
+            StepForSigning(
+                id = "step_abc",
+                transferId = "reb_123",
+                unsignedTransaction = fixture.getValue("unsignedTransaction").jsonPrimitive.content,
+                signWith = "0x34826A8579512E428f57A0B1d5a803A09324c53c",
+                network = fixture.getValue("network").jsonPrimitive.content,
+            )
+        } + StepForSigning(
+            id = "step_abc",
+            transferId = "reb_123",
+            unsignedTransaction = "0xdeadbeef",
+            signWith = "11111111111111111111111111111111",
+            network = "SOLANA",
+        )
 
     // Signed up front rather than inside the JSON builder: buildJsonObject's
     // builder lambda is not a coroutine body, so the suspend calls cannot run
@@ -104,8 +111,8 @@ private fun generateBodies() = runBlocking {
             name to normalise(signer.signCreateWallet(params).metadata.body)
         }
     val stepBodies =
-        stepCases.map { (name, step) ->
-            name to normalise(signer.signStep(step).metadata.body)
+        stepCases.map { step ->
+            step.network to normalise(signer.signStep(step).metadata.body)
         }
 
     val out = buildJsonObject {

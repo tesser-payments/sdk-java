@@ -1,0 +1,225 @@
+{
+  "valid": [
+    {
+      "network": "BASE_SEPOLIA",
+      "unsignedTransaction": "0x02f87083014a348203e7830f4240831e8480830186a094036cbd53842c5426634e7929541ec2318f3dcf7e80b844a9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710c0",
+      "caip2": "eip155:84532",
+      "call": {
+        "to": "0x036cbd53842c5426634e7929541ec2318f3dcf7e",
+        "data": "0xa9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710"
+      }
+    },
+    {
+      "network": "BASE",
+      "unsignedTransaction": "0x02ea82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234c0",
+      "caip2": "eip155:8453",
+      "call": {
+        "to": "0x2222222222222222222222222222222222222222",
+        "data": "0x1234"
+      }
+    },
+    {
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02ee0107830f4240831e8480830186a09422222222222222222222222222222222222222228814d1120d7b16000080c0",
+      "caip2": "eip155:1",
+      "call": {
+        "to": "0x2222222222222222222222222222222222222222",
+        "data": "0x",
+        "value": "1500000000000000000"
+      }
+    },
+    {
+      "network": "ETHEREUM_SEPOLIA",
+      "unsignedTransaction": "0x02eb83aa36a707830f4240831e8480830186a094222222222222222222222222222222222222222280821234c0",
+      "caip2": "eip155:11155111",
+      "call": {
+        "to": "0x2222222222222222222222222222222222222222",
+        "data": "0x1234"
+      }
+    },
+    {
+      "network": "POLYGON",
+      "unsignedTransaction": "0x02f862818907830f4240831e8480830186a094222222222222222222222222222222222222222280821234f838f7942222222222222222222222222222222222222222e1a00000000000000000000000000000000000000000000000000000000000000000",
+      "caip2": "eip155:137",
+      "call": {
+        "to": "0x2222222222222222222222222222222222222222",
+        "data": "0x1234"
+      }
+    },
+    {
+      "network": "POLYGON_AMOY",
+      "unsignedTransaction": "0x02eb8301388207830f4240831e8480830186a094222222222222222222222222222222222222222280821234c0",
+      "caip2": "eip155:80002",
+      "call": {
+        "to": "0x2222222222222222222222222222222222222222",
+        "data": "0x1234"
+      }
+    },
+    {
+      "network": "TEMPO_MODERATO",
+      "unsignedTransaction": "0x76f87a82a5bf843b9aca008504a817c800830f4240f85ef85c9420c000000000000000000000000000000000000180b844a9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710c0800680808000c0",
+      "caip2": "eip155:42431",
+      "call": {
+        "to": "0x20c0000000000000000000000000000000000001",
+        "data": "0xa9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710"
+      }
+    },
+    {
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f83b821079843b9aca008504a817c800830f4240e0df9422222222222222222222222222222222222222228814d1120d7b16000080c0800680808000c0",
+      "caip2": "eip155:4217",
+      "call": {
+        "to": "0x2222222222222222222222222222222222222222",
+        "data": "0x",
+        "value": "1500000000000000000"
+      }
+    }
+  ],
+  "invalid": [
+    {
+      "description": "contract creation",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02d40107830f4240831e8480830186a08080821234c0"
+    },
+    {
+      "description": "signed EIP-1559",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02e001808080809422222222222222222222222222222222222222228080c0010203"
+    },
+    {
+      "description": "list as call data",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02dd018080808094222222222222222222222222222222222222222280c0c0"
+    },
+    {
+      "description": "non-canonical value",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x02dd01808080809422222222222222222222222222222222222222220080c0"
+    },
+    {
+      "description": "multiple Tempo calls",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f856821079843b9aca008504a817c800830f4240f83ad994222222222222222222222222222222222222222280821234df9422222222222222222222222222222222222222228814d1120d7b16000080c0800680808000c0"
+    },
+    {
+      "description": "empty Tempo calls",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76cf821079808080c0c0808080808000c0"
+    },
+    {
+      "description": "missing Tempo destination",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76d3821079808080c4c3808080c0808080808000c0"
+    },
+    {
+      "description": "incomplete Tempo call",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76e6821079808080d7d694222222222222222222222222222222222222222280c0808080808000c0"
+    },
+    {
+      "description": "extra Tempo field",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76e8821079808080d8d79422222222222222222222222222222222222222228080c0808080808000c080"
+    },
+    {
+      "description": "Tempo chain mismatch",
+      "network": "TEMPO_MODERATO",
+      "unsignedTransaction": "0x76f83b821079843b9aca008504a817c800830f4240e0df9422222222222222222222222222222222222222228814d1120d7b16000080c0800680808000c0"
+    },
+    {
+      "description": "EIP-1559 chain mismatch",
+      "network": "BASE",
+      "unsignedTransaction": "0x02f87083014a348203e7830f4240831e8480830186a094036cbd53842c5426634e7929541ec2318f3dcf7e80b844a9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710c0"
+    },
+    {
+      "description": "Tempo on an EIP-1559 network",
+      "network": "ETHEREUM",
+      "unsignedTransaction": "0x76f83b821079843b9aca008504a817c800830f4240e0df9422222222222222222222222222222222222222228814d1120d7b16000080c0800680808000c0"
+    },
+    {
+      "description": "EIP-1559 on Tempo",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x02ee0107830f4240831e8480830186a09422222222222222222222222222222222222222228814d1120d7b16000080c0"
+    },
+    {
+      "description": "legacy transaction",
+      "network": "BASE",
+      "unsignedTransaction": "0xdf80018252089422222222222222222222222222222222222222228080018080"
+    },
+    {
+      "description": "invalid hex",
+      "network": "BASE",
+      "unsignedTransaction": "not-hex"
+    },
+    {
+      "description": "odd hex length",
+      "network": "BASE",
+      "unsignedTransaction": "0x02abc"
+    },
+    {
+      "description": "truncated payload",
+      "network": "BASE",
+      "unsignedTransaction": "0x02ea82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234"
+    },
+    {
+      "description": "trailing bytes",
+      "network": "BASE",
+      "unsignedTransaction": "0x02ea82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234c000"
+    },
+    {
+      "description": "missing fields",
+      "network": "BASE",
+      "unsignedTransaction": "0x02c3822105"
+    },
+    {
+      "description": "truncated length",
+      "network": "BASE",
+      "unsignedTransaction": "0x02f9ff"
+    },
+    {
+      "description": "oversized length",
+      "network": "BASE",
+      "unsignedTransaction": "0x02ffffffffffffffffff"
+    },
+    {
+      "description": "non-canonical list length",
+      "network": "BASE",
+      "unsignedTransaction": "0x02f82a82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234c0"
+    },
+    {
+      "description": "truncated RLP in an access list",
+      "network": "BASE",
+      "unsignedTransaction": "0x02eb82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234c1ff"
+    },
+    {
+      "description": "malformed access list entry",
+      "network": "BASE",
+      "unsignedTransaction": "0x02eb82210507830f4240831e8480830186a094222222222222222222222222222222222222222280821234c112"
+    },
+    {
+      "description": "invalid access list key",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f855821079843b9aca008504a817c800830f4240e0df9422222222222222222222222222222222222222228814d1120d7b16000080dad9942222222222222222222222222222222222222222c3821234800680808000c0"
+    },
+    {
+      "description": "Tempo with validBefore",
+      "network": "TEMPO_MODERATO",
+      "unsignedTransaction": "0x76f87e82a5bf843b9aca008504a817c800830f4240f85ef85c9420c000000000000000000000000000000000000180b844a9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710c08006846553f100808000c0"
+    },
+    {
+      "description": "Tempo with validAfter",
+      "network": "TEMPO_MODERATO",
+      "unsignedTransaction": "0x76f87e82a5bf843b9aca008504a817c800830f4240f85ef85c9420c000000000000000000000000000000000000180b844a9059cbb000000000000000000000000b85d48102e22993b9b66076d36c6e241580302a50000000000000000000000000000000000000000000000000000000000002710c0800680846553f1008000c0"
+    },
+    {
+      "description": "unexpected Tempo authorization",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f83d821079843b9aca008504a817c800830f4240e0df9422222222222222222222222222222222222222228814d1120d7b16000080c0800680808000c2c101"
+    },
+    {
+      "description": "invalid Tempo fee payer",
+      "network": "TEMPO",
+      "unsignedTransaction": "0x76f83d821079843b9aca008504a817c800830f4240e0df9422222222222222222222222222222222222222228814d1120d7b16000080c08006808080821234c0"
+    }
+  ]
+}

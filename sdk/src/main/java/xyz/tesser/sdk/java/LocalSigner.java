@@ -184,14 +184,15 @@ public final class LocalSigner {
     }
 
     /**
-     * Authorizes a rebalance step's transaction with your API key, without changing it.
+     * Authorizes one sponsored call on EIP-1559 and Tempo networks or signs the original
+     * transaction on Solana.
      *
      * <p>Submit {@link SignedStepResult#signature()} as {@code {"signature": ...}} to {@code POST
      * /v1/treasury/rebalances/{transferId}/steps/{stepId}/sign}. No HTTP is performed here.
      *
      * <p>The future fails with {@link xyz.tesser.sdk.java.error.TesserError.ConfigError} for an
      * unsupported network, or {@link xyz.tesser.sdk.java.error.TesserError.SigningError} if the
-     * stamper fails.
+     * sponsored transaction is invalid, its chain differs from the step network, or signing fails.
      */
     public CompletableFuture<SignedStepResult> signStep(StepForSigning step, SignStepOptions opts) {
         return SignStepActivity.sign(signing, step, opts, stamp, clock);
